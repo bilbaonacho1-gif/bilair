@@ -2,6 +2,8 @@
  * Presentación de BILAIR: un video de 6 segundos y, al terminar, el logo sobre el cielo.
  * Estados de .film: loading → playing → end. Si el video no puede arrancar, se muestra el final.
  */
+import { closeRoom, openRoom, warmRoom } from './vestidor';
+
 const film = document.querySelector<HTMLElement>('.film')!;
 const video = film.querySelector<HTMLVideoElement>('video')!;
 const skip = film.querySelector<HTMLButtonElement>('[data-skip]')!;
@@ -29,6 +31,7 @@ function finish() {
   clearTimeout(giveUp);
   video.pause();
   set('end');
+  warmRoom();
 }
 
 async function play() {
@@ -60,7 +63,30 @@ addEventListener('keydown', (e) => {
 // Si se gira el teléfono a mitad del video, el encuadre ya no sirve: se pasa al final
 tall.addEventListener('change', () => film.dataset.state !== 'end' && finish());
 
-if (calm.matches) finish();
+// Del cielo al vestidor. Con #vestidor en la dirección se entra directo
+const enter = () => {
+  if (film.dataset.state !== 'end') finish();
+  film.dataset.away = '';
+  film.inert = true;
+  openRoom();
+};
+const leave = () => {
+  delete film.dataset.away;
+  film.inert = false;
+  closeRoom();
+};
+film.querySelector('[data-enter]')!.addEventListener('click', () => {
+  history.pushState(null, '', '#vestidor');
+  enter();
+});
+document.querySelector('[data-leave]')!.addEventListener('click', () => {
+  history.pushState(null, '', location.pathname + location.search);
+  leave();
+});
+addEventListener('popstate', () => (location.hash === '#vestidor' ? enter() : leave()));
+
+if (location.hash === '#vestidor') enter();
+else if (calm.matches) finish();
 else {
   // Con una conexión muy lenta no se deja a nadie esperando
   giveUp = window.setTimeout(() => film.dataset.state === 'loading' && finish(), 9000);

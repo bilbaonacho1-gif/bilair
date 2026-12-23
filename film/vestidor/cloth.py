@@ -120,9 +120,9 @@ def pants(zw=1.07,h=.0135):
         out[side]=panel(mirror(half),h)
     cy=lambda P:-.018; S=['outR','outL','inR','inL']
     return join({'f':(out['f'],shell(-1,cy),0,S),'b':(out['b'],shell(1,cy),1,S)},[([f'f_{e}'],[f'b_{e}']) for e in S])
-ZH=1.612; HA=48; HS=np.array([.29,ZH-.068]); HL=.525
+ZH=1.612; LN=.765; HA=48; HS=np.array([.29,ZH-.068]); HL=.525
 def hoodie(h=.0125):
-    zh=ZH; pat=tee(zh=zh,chest=.315,length=.70,neck=.10,df=.10,db=.02,sl=HL,ang=HA,op=.138,drop=.29,fall=.068,arm=.335)
+    zh=ZH; pat=tee(zh=zh,chest=.315,length=LN,neck=.10,df=.10,db=.02,sl=HL,ang=HA,op=.138,drop=.29,fall=.068,arm=.335)
     B={s:panel(pat[s],h) for s in 'fb'}; nn=len(B['f'][2]['neckR'])+len(B['b'][2]['neckR'])-1
     hood=[('bot',curve([(-.145,zh-.088),(-.02,zh-.050),(.110,zh-.022)]),nn),('crown',np.concatenate([curve([(.110,zh-.022),(.165,zh+.06),(.170,zh+.15)]),curve([(.170,zh+.15),(.165,zh+.30),(.01,zh+.315)])[1:],curve([(.01,zh+.315),(-.07,zh+.318),(-.125,zh+.300)])[1:]])),('face',curve([(-.125,zh+.300),(-.165,zh+.13),(-.145,zh-.088)]))]
     Hd=panel(hood,h); pl=lambda s:(lambda P,d:np.stack([s*np.minimum(d,.125),P[:,0],P[:,1]],1)); cy=lambda P:-.028-.035*np.clip((np.abs(P[:,0])-.3)/.3,0,1)
@@ -132,7 +132,7 @@ LEG=-2.2; E0=46; E1=14   # codo recto para coser, relajado al final
 TH=.008
 A0=[(1,dict(leg=LEG,elbow=E0,thin=TH)),(22,dict(leg=LEG,elbow=E0)),(44,dict(arm=13,leg=LEG,elbow=(E0+E1)/2)),(62,dict(arm=33,leg=LEG,elbow=E1))]
 def hoodW():
-    G=hoodie(); P=G['uv']; bd=G['side']<2; a=math.radians(HA); e1=HS+HL*np.array([math.cos(a),-math.sin(a)]); w=[(i,.85) for i in np.where(bd&(P[:,1]<ZH-.70+.062))[0]]
+    G=hoodie(); P=G['uv']; bd=G['side']<2; a=math.radians(HA); e1=HS+HL*np.array([math.cos(a),-math.sin(a)]); w=[(i,.36) for i in np.where(bd&(P[:,1]<ZH-LN+.062))[0]]
     q=(np.abs(P[:,0])-e1[0])*math.cos(a)-(P[:,1]-e1[1])*math.sin(a); return G,w+[(i,1.) for i in np.where(bd&(q>-.062)&(np.abs(P[:,0])>.48))[0]]
 def hanger_mesh(zt,r=.013,n=40,m=12,half=.215):
     x=np.linspace(-half,half,n); z=zt-.082*(np.abs(x)/half)**1.25-r; V=[];F=[]

@@ -23,7 +23,8 @@
 
       <div class="end">
         <p>A volar.</p>
-        <a class="cta" href="https://www.bilair.com.ar">Entrar a la tienda</a>
+        <button class="cta" type="button" data-enter>Entrar al vestidor</button>
+        <a class="alt" href="https://www.bilair.com.ar">Ir a la tienda</a>
       </div>
 
       <p class="credit">
@@ -34,6 +35,30 @@
       <button class="ctl" type="button" data-skip>Saltar</button>
       <button class="ctl" type="button" data-replay>Ver de nuevo</button>
     </main>
+
+    <section class="room" aria-label="Vestidor" hidden>
+      <div class="set">
+        <img class="set__back" alt="" width="2240" height="2000" draggable="false" />
+        <div class="rack" aria-hidden="true"></div>
+        <canvas class="figure" width="614" height="1060" tabindex="0" role="img"></canvas>
+      </div>
+
+      <header class="room__top">
+        <button class="room__logo" type="button" data-leave aria-label="Volver a la presentación"><svg aria-hidden="true" viewBox="0 0 4364.0 686"><path d="M0 686V-2H594Q651 -2 697.5 19.5Q744 41 771.5 79Q799 117 799 167Q799 217 782 249Q765 281 736.5 299.5Q708 318 674 327V331Q713 339 745 358.5Q777 378 796 413Q815 448 815 503Q815 558 786.5 599Q758 640 709 663Q660 686 600 686ZM247 526H501Q528 526 545 510Q562 494 562 462Q562 447 554.5 434.5Q547 422 533 415Q519 408 501 408H247ZM247 266H485Q504 266 517.5 258.5Q531 251 538.5 237Q546 223 546 202Q546 180 528 164.5Q510 149 485 149H247Z"/><path d="M942 686V-2H1189V686Z"/><path d="M1349 686V-2H1596V497H2042V686Z"/><path d="M2081 686 2414 -2H2686L3019 686H2754L2713 595H2376L2336 686ZM2451 424H2638L2590 308Q2587 300 2582 286.5Q2577 273 2571 256Q2565 239 2559.5 222Q2554 205 2549 191H2542Q2536 208 2528 230Q2520 252 2512.5 273Q2505 294 2499 308Z"/><path d="M3113 686V-2H3360V686Z"/><path d="M3520 686V-2H4116Q4193 -2 4244.5 30Q4296 62 4322 114Q4348 166 4348 226Q4348 295 4317.5 348.5Q4287 402 4228 434L4364 686H4085L3981 471H3767V686ZM3767 300H4029Q4057 300 4076 282.5Q4095 265 4095 234Q4095 213 4086 198.5Q4077 184 4062.5 176.5Q4048 169 4029 169H3767Z"/></svg></button>
+        <a class="room__store" href="https://www.bilair.com.ar">Ir a la tienda</a>
+      </header>
+
+      <button class="room__back" type="button" data-rack>Elegir otra prenda</button>
+
+      <div class="panel">
+        <p class="panel__name" aria-live="polite"></p>
+        <div class="panel__colors" role="radiogroup" aria-label="Color"></div>
+        <p class="panel__tip"></p>
+      </div>
+
+      <!-- Las mismas prendas del perchero, para teclado y lectores de pantalla -->
+      <ul class="room__list"></ul>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
