@@ -104,6 +104,7 @@ body {
 
 [data-state='end'] .logo {
   opacity: 1;
+  transition: opacity 0.7s linear;
 }
 
 @keyframes acercar {
