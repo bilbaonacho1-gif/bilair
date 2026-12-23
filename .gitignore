@@ -4,3 +4,12 @@ dist
 .env*
 !.env.example
 *.tsbuildinfo
+
+film/venv
+film/node_modules
+film/pl_*
+film/fr_*
+film/*.npy
+film/plane.glb
+film/archivo.ttf
+film/__pycache__

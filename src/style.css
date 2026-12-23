@@ -1,0 +1,259 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root {
+  --carbon: #121214;
+  --blanco: #fbf9f5;
+  --naranja: #ff4f1a;
+  --suave: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #0b4597;
+}
+
+body {
+  overflow: hidden;
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  color: var(--carbon);
+  -webkit-font-smoothing: antialiased;
+}
+
+.film {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* Proporción del video y lugar del logo en su último cuadro */
+  --ar: 1.77778;
+  --logo-w: 66%;
+  --logo-y: 42.5%;
+  --first: url('/film/inicio-horizontal.jpg');
+  --last: url('/film/cielo-horizontal.webp');
+}
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 100vh * var(--ar));
+  width: max(100vw, 100dvh * var(--ar));
+  aspect-ratio: var(--ar);
+  transform: translate(-50%, -50%);
+  background: var(--first) center / 100% 100%;
+}
+
+.reel,
+.sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reel {
+  object-fit: cover;
+  transition: opacity 0.7s linear;
+}
+
+.sky {
+  background: var(--last) center / 100% 100%;
+  opacity: 0;
+}
+
+.logo {
+  position: absolute;
+  left: 50%;
+  top: var(--logo-y);
+  width: var(--logo-w);
+  margin: 0;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+.logo svg {
+  display: block;
+  width: 100%;
+  fill: var(--blanco);
+}
+
+/* ── Final ── */
+[data-state='loading'] .reel {
+  opacity: 0;
+  transition: none;
+}
+
+[data-state='end'] .reel {
+  opacity: 0;
+}
+
+[data-state='end'] .sky {
+  opacity: 1;
+  animation: acercar 24s cubic-bezier(0.2, 0.4, 0.4, 1) both;
+  translate: calc(var(--px, 0) * -10px) calc(var(--py, 0) * -8px);
+  transition: translate 1.4s var(--suave);
+}
+
+[data-state='end'] .logo {
+  opacity: 1;
+}
+
+@keyframes acercar {
+  to {
+    scale: 1.07;
+  }
+}
+
+.end {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 2.6vh, 26px);
+  padding: 0 24px max(clamp(36px, 8.5vh, 84px), env(safe-area-inset-bottom));
+  text-align: center;
+  visibility: hidden;
+}
+
+.end > * {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+.end p {
+  margin: 0;
+  font-size: clamp(22px, 2.1vw, 32px);
+  font-weight: 600;
+  font-stretch: 110%;
+  letter-spacing: -0.015em;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0 34px;
+  background: var(--carbon);
+  color: var(--blanco);
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 118%;
+  text-decoration: none;
+  transition: background 0.25s;
+}
+
+.cta:hover {
+  background: var(--naranja);
+  color: var(--carbon);
+}
+
+[data-state='settled'] .end,
+[data-state='end'] .end {
+  visibility: visible;
+}
+
+[data-state='settled'] .end > *,
+[data-state='end'] .end > * {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.8s var(--suave),
+    translate 1s var(--suave),
+    background 0.25s;
+}
+
+[data-state='settled'] .cta,
+[data-state='end'] .cta {
+  transition-delay: 0.12s, 0.12s, 0s;
+}
+
+/* La licencia del modelo pide nombrar al autor */
+.credit {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  top: calc(max(16px, env(safe-area-inset-top)) + 14px);
+  max-width: 58vw;
+  margin: 0;
+  color: var(--blanco);
+  font-size: 11px;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.credit a {
+  color: inherit;
+}
+
+[data-state='end'] .credit {
+  opacity: 0.75;
+  visibility: visible;
+  transition: opacity 0.8s;
+}
+
+/* ── Controles ── */
+.ctl {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top));
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--blanco);
+  font: 600 14px/1 'Archivo Variable', system-ui, sans-serif;
+  font-stretch: 110%;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s;
+}
+
+.ctl:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+[data-state='loading'] [data-skip],
+[data-state='playing'] [data-skip],
+[data-state='end'] [data-replay] {
+  opacity: 0.92;
+  visibility: visible;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blanco);
+  outline-offset: 4px;
+}
+
+.cta:focus-visible {
+  outline-color: var(--carbon);
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .film {
+    --ar: 0.46171;
+    --logo-w: 86%;
+    --logo-y: 43%;
+    --first: url('/film/inicio-vertical.jpg');
+    --last: url('/film/cielo-vertical.webp');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
