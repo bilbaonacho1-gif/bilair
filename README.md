@@ -1,6 +1,6 @@
 # BILAIR
 
-Página de presentación: un avión negro llega sobre un mar de nubes, pasa por encima con BIL bajo un ala y AIR bajo la otra, y las letras quedan en el cielo formando el logo. Al final hay un botón a la tienda (bilair.com.ar).
+Página de presentación: un avión negro llega sobre un mar de nubes, pasa por encima con BIL bajo un ala y AIR bajo la otra, y las letras quedan en el cielo formando el logo. Al final se entra al vestidor o a la tienda (bilair.com.ar).
 
 ## Página
 
@@ -8,6 +8,14 @@ Página de presentación: un avión negro llega sobre un mar de nubes, pasa por 
 - `npm install`, `npm run dev`, `npm run build`. Vercel publica `main`.
 - Los videos y las imágenes están en `public/film`: una versión horizontal (16:9) y otra vertical para celulares.
 - Si el navegador no puede reproducir el video, o si la persona pidió menos movimiento, se muestra directamente el cuadro final.
+
+## Vestidor
+
+Un perchero y un maniquí sobre las nubes (`src/vestidor.ts`; se entra directo con `/#vestidor`). Se elige una prenda del perchero, el maniquí se la pone, y se puede girar y cambiar de color.
+
+- Son renders por capas sobre un lienzo de 2240 × 2000: fondo, una imagen por percha y el maniquí en 48 ángulos por prenda y color. Están en `public/vestidor`.
+- `src/perchero.json`: prendas del perchero y su lugar. `src/colores.json`: nombre y tono de cada pastilla.
+- Las prendas son lisas y de muestra. Cómo regenerarlas: `film/vestidor/LEEME.md`.
 
 ## Película
 
