@@ -4,7 +4,9 @@ import numpy as np
 from PIL import Image
 S=sys.argv[1].rstrip('/')+'/'; O=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/public/cielo/'
 os.makedirs(O,exist_ok=True)
-Image.open(S+'cielo.png').convert('RGB').save(O+'cielo.webp',quality=86,method=6)
+# un grano mínimo evita que el degradado se vea en bloques
+c=np.asarray(Image.open(S+'cielo.png').convert('RGB')).astype(np.float32); c+=np.random.default_rng(1).normal(size=c.shape[:2])[...,None]*1.6
+Image.fromarray(c.round().clip(0,255).astype(np.uint8)).save(O+'cielo.webp',quality=88,method=6)
 for n in('nubes','frente'):
     a=np.asarray(Image.open(S+n+'.png')).astype(np.float32); al=a[...,3:]/255; c=a[...,:3]
     if n=='frente':

@@ -1,14 +1,81 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, DirectionalLight, EquirectangularReflectionMapping, Group, HemisphereLight, Mesh,
-  MeshStandardMaterial, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SpriteMaterial, SRGBColorSpace, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, CanvasTexture, Color, DirectionalLight, DoubleSide, EquirectangularReflectionMapping, Group,
+  HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PMREMGenerator, Scene, ShapeGeometry, Sprite, SpriteMaterial,
+  SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
+import { PALABRA } from './logo';
+
+const rad = Math.PI / 180;
+const mezcla = (a: number, b: number, k: number) => a + (b - a) * k;
 const suave = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 };
+
+/** Curva que pasa por los puntos sin pasarse de largo (cúbica monótona). */
+function curva(P: [number, number][]) {
+  const n = P.length, h: number[] = [], s: number[] = [], m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    h[i] = P[i + 1][0] - P[i][0];
+    s[i] = (P[i + 1][1] - P[i][1]) / h[i];
+  }
+  m[0] = s[0];
+  m[n - 1] = s[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1];
+    m[i] = s[i - 1] * s[i] <= 0 ? 0 : (a + b) / (a / s[i - 1] + b / s[i]);
+  }
+  return (x: number) => {
+    if (x <= P[0][0]) return P[0][1];
+    if (x >= P[n - 1][0]) return P[n - 1][1];
+    let i = 0;
+    while (x > P[i + 1][0]) i++;
+    const t = (x - P[i][0]) / h[i], t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * P[i][1] + (t3 - 2 * t2 + t) * h[i] * m[i] + (3 * t2 - 2 * t3) * P[i + 1][1] + (t3 - t2) * h[i] * m[i + 1];
+  };
+}
+
+// Recorrido (segundos). El avión llega de lejos, la cámara levanta la vista y lo sigue hasta que pasa por encima,
+// ahí las letras se despegan de las alas y la vista vuelve a bajar con ellas.
+const INICIO = 0.5, RITMO = 1.08;
+const SUELTA = 3.72; // se despegan
+const FRENO = 0.3;
+const CAIDA = 1.0;
+const TURNO = [2, 0, 4, 1, 5, 3].map((o) => SUELTA + 0.24 + o * 0.095);
+const FIN = Math.max(...TURNO) + CAIDA;
+const BASE = 6; // inclinación de la cámara con la que está hecho el cielo
+const distancia = curva([[0, 1000], [1.35, 290], [2.45, 92], [2.95, 60], [3.85, 31], [4.3, -14], [4.85, -300], [6.5, -3000]].map(([a, b]) => [a, Math.asinh(b / 40)]));
+const vista = curva([[0, 4], [0.8, 5.2], [1.7, 12.5], [2.5, 33], [3, 45.5], [3.75, 56.5], [4.05, 52], [4.7, 17], [5.1, BASE], [6.5, BASE]]);
+const alabeo = curva([[0, -15], [1.2, -10], [2.4, -2.5], [3.1, 0.8], [3.8, 0], [4.6, 2], [6.5, 4]]);
+const lente = { ancho: curva([[0, 30], [1.3, 38], [2.6, 64], [4.2, 66], [5.6, 62]]), alto: curva([[0, 17], [1.3, 22], [2.6, 37.5], [4.2, 38], [5.6, 37]]) };
+
+// Debajo del ala: borde de ataque, borde de fuga y altura (salen de arte/avion/modelo.py)
+const ataque = (x: number) => -0.5323 * x + 12.4093;
+const fuga = (x: number) => -0.2912 * x + 1.8447;
+const panza = (x: number, z: number) => 7.5258 - 0.13405 * x - 0.55217 * z + 0.03132 * x * z + 0.03614 * z * z + 0.00616 * x * x;
+const MEDIAS = [[0, 442], [460, 1000]]; // BIL y AIR dentro del logo
+
+/** Una letra: su forma en el logo (0..1000 × 0..190) y apoyada bajo el ala. */
+function letra(d: string, i: number) {
+  const g = new ShapeGeometry(SVGLoader.createShapes(new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="${d}"/></svg>`).paths[0]), 8);
+  const p = g.getAttribute('position');
+  const plana = new Float32Array(p.array), ala = new Float32Array(plana.length);
+  const der = i > 2, [a, b] = MEDIAS[der ? 1 : 0];
+  for (let k = 0; k < p.count; k++) {
+    const u = (plana[k * 3] - a) / (b - a), v = 1 - plana[k * 3 + 1] / 190;
+    const x = mezcla(13.6, 30.4, der ? u : 1 - u);
+    const z = mezcla(fuga(x), ataque(x), 0.13 + 0.74 * v);
+    ala.set([der ? x : -x, panza(x, z) - 0.42, z], k * 3);
+  }
+  g.setAttribute('position', new BufferAttribute(new Float32Array(ala), 3));
+  const m = new Mesh(g, new MeshBasicMaterial({ color: '#fff3e8', side: DoubleSide, toneMapped: false }));
+  m.frustumCulled = false;
+  return { m, plana, ala };
+}
 
 function lienzo(w: number, h: number, pinta: (c: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
@@ -24,7 +91,7 @@ function lienzo(w: number, h: number, pinta: (c: CanvasRenderingContext2D) => vo
 const reflejo = () =>
   lienzo(512, 256, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 256);
-    ([[0, '#7a1c04'], [0.3, '#d63f03'], [0.47, '#ff8226'], [0.51, '#ffb35c'], [0.55, '#a83204'], [1, '#2a0903']] as const).forEach(([p, k]) => g.addColorStop(p, k));
+    ([[0, '#7a1c04'], [0.3, '#d63f03'], [0.47, '#ff8226'], [0.51, '#ffb35c'], [0.55, '#e04a08'], [1, '#c2440c']] as const).forEach(([p, k]) => g.addColorStop(p, k));
     c.fillStyle = g;
     c.fillRect(0, 0, 512, 256);
     const s = c.createRadialGradient(128, 122, 0, 128, 122, 62);
@@ -47,13 +114,14 @@ const brillo = (color: string) =>
   });
 
 export interface Vuelo {
-  /** Vuela desde el sol hasta pasar por encima. Se resuelve cuando pasa sobre la cámara. */
-  volar(): Promise<void>;
+  /** Vuela desde el sol, pasa por encima y suelta las letras. Avisa cuando cada una llega a su lugar y se resuelve con la última. */
+  volar(alPosar: (i: number) => void): Promise<void>;
   /** Corta el vuelo y libera la memoria de video. */
   cerrar(): void;
 }
 
-export async function prepararVuelo(donde: HTMLElement): Promise<Vuelo> {
+/** @param destino el logo de la página: ahí caen las letras. @param mirar cuánto se corre el paisaje, en altos de pantalla. */
+export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar: (n: number) => void): Promise<Vuelo> {
   const r = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/avion/avion.glb');
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -62,13 +130,13 @@ export async function prepararVuelo(donde: HTMLElement): Promise<Vuelo> {
   r.domElement.setAttribute('aria-hidden', 'true');
 
   const esc = new Scene();
-  const cam = new PerspectiveCamera(40, 1, 1, 1500);
+  const cam = new PerspectiveCamera(40, 1, 2, 2500);
   const pm = new PMREMGenerator(r);
   const eq = reflejo();
   eq.mapping = EquirectangularReflectionMapping;
   esc.environment = pm.fromEquirectangular(eq).texture;
   esc.environmentIntensity = 1.5;
-  esc.add(new HemisphereLight('#ff7a2a', '#ff5a10', 0.9));
+  esc.add(new HemisphereLight('#ff7a2a', '#ff6a1a', 1.8));
   for (const [x, y, k] of [[-40, 55, 7], [70, 25, 5]]) {
     const l = new DirectionalLight('#ffb066', k);
     l.position.set(x, y, -100);
@@ -90,34 +158,88 @@ export async function prepararVuelo(donde: HTMLElement): Promise<Vuelo> {
   const navegacion = [luz('#ff2a1a', 32.3, 8.6, -5), luz('#38ff7a', -32.3, 8.6, -5)];
   esc.add(avion);
 
-  let alto = 15;
-  const medir = () => {
-    const w = donde.clientWidth, h = donde.clientHeight;
-    r.setSize(w, h, false);
-    cam.aspect = w / h;
-    cam.fov = cam.aspect < 0.8 ? 62 : 40;
-    alto = cam.aspect < 0.8 ? 27 : 15;
-    cam.updateProjectionMatrix();
-  };
-  const LEJOS = 820, CERCA = 44, DUR = 2.9;
+  const letras = PALABRA.map(letra);
+  letras.forEach(({ m }) => esc.add(m));
+  const crema = new Color('#fff3e8'), negro = new Color('#0b0605');
 
-  const poner = (t: number) => {
-    const u = t / DUR;
-    // crece parejo en pantalla mientras viene, y al final pasa de largo
-    const d = u < 1 ? Math.exp(Math.log(LEJOS) + (Math.log(CERCA) - Math.log(LEJOS)) * Math.pow(u, 1.2)) : CERCA - (t - DUR) * 52 - (t - DUR) ** 2 * 190;
-    const v = suave(0, 0.92, u);
-    avion.position.set(-52 * (1 - v), alto - 7.5 + Math.sin(t * 2.1) * 0.5, -d);
-    avion.rotation.set(-0.05 - 0.2 * suave(0.55, 1, u), 0.16 * (1 - v), -0.3 * (1 - v) * Math.cos(u * 1.6) + 0.03 * Math.sin(t * 3), 'YXZ');
-    const f = 1 - suave(0.86, 1.02, u);
+  let k = 1, H = 52, vertical = false, prop = 1;
+  let W = 1, Hp = 1, logo = { x: 0, y: 0, w: 1 };
+  const medir = () => {
+    W = donde.clientWidth;
+    Hp = donde.clientHeight;
+    r.setSize(W, Hp, false);
+    cam.aspect = W / Hp;
+    vertical = cam.aspect < 0.85;
+    prop = vertical ? cam.aspect : Math.min(cam.aspect, 1.9);
+    k = vertical ? 1.7 : 1;
+    H = 52 * k;
+    const c = donde.getBoundingClientRect(), l = destino.getBoundingClientRect();
+    logo = { x: l.left - c.left, y: l.top - c.top, w: l.width };
+  };
+
+  // Dónde están el avión y la cámara en cada momento
+  const ponerCamara = (t: number) => {
+    cam.fov = (2 * Math.atan(Math.tan(((vertical ? lente.alto : lente.ancho)(t) * rad) / 2) / prop)) / rad;
+    cam.rotation.x = vista(t) * rad;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  };
+  const ponerAvion = (t: number) => {
+    const y = 40 * Math.sinh(distancia(t)) * k;
+    avion.position.set(-34 * k * (1 - suave(0, 2.9, t)), H + 3.2 * Math.sin(t * 1.1) * Math.exp(-t * 0.5) * k + Math.max(0, -y) * 0.1, -y);
+    avion.rotation.set(-(2.2 + 1.2 * suave(3.8, 4.6, t)) * rad, 0, alabeo(t) * rad, 'YXZ');
+    avion.updateMatrixWorld();
+  };
+
+  const v = new Vector3(), M = new Matrix4();
+  const posadas = new Set<number>();
+  const poner = (t: number, alPosar?: (i: number) => void) => {
+    // al soltarse, las letras frenan y quedan flotando frente a la cámara mientras el avión sigue
+    const ts = t <= SUELTA ? t : SUELTA + FRENO * (1 - Math.exp(-(t - SUELTA) / FRENO));
+    ponerAvion(ts);
+    ponerCamara(ts);
+    M.multiplyMatrices(cam.matrixWorldInverse, avion.matrixWorld);
+    const tg = Math.tan((cam.fov * rad) / 2);
+    ponerAvion(t);
+    ponerCamara(t);
+    const th = Math.tan((cam.fov * rad) / 2), D = 30, px = (2 * D * th) / Hp;
+
+    letras.forEach(({ m, plana, ala }, i) => {
+      const u = Math.min(1, Math.max(0, (t - TURNO[i]) / CAIDA));
+      const p = m.geometry.getAttribute('position') as BufferAttribute;
+      const forma = suave(0, 0.8, u), baja = u * u * (0.35 + 0.65 * u);
+      for (let q = 0; q < p.count; q++) {
+        v.fromArray(ala, q * 3).applyMatrix4(M);
+        if (t > SUELTA) {
+          const z0 = Math.max(1, -v.z), z = Math.exp(mezcla(Math.log(z0), Math.log(D), forma));
+          const x1 = (logo.x + (plana[q * 3] / 1000) * logo.w - W / 2) * px, y1 = (Hp / 2 - logo.y - (plana[q * 3 + 1] / 1000) * logo.w) * px;
+          const sx = mezcla((v.x / z0) * (th / tg), x1 / D, forma), sy = mezcla((v.y / z0) * (th / tg), y1 / D, baja);
+          v.set(sx * z, sy * z, -z);
+        }
+        v.applyMatrix4(cam.matrixWorld);
+        p.setXYZ(q, v.x, v.y, v.z);
+      }
+      p.needsUpdate = true;
+      (m.material as MeshBasicMaterial).color.lerpColors(crema, negro, suave(0.02, 0.5, u));
+      if (u === 1 && alPosar && !posadas.has(i)) {
+        posadas.add(i);
+        m.visible = false;
+        alPosar(i);
+      }
+    });
+
+    mirar(Math.max(0, ((Math.tan(vista(t) * rad) - Math.tan(BASE * rad)) * 0.5) / 0.274));
+    const d = Math.max(1, avion.position.length()), f = 1 - suave(2.0, 3.1, t);
     faros.forEach((s, i) => {
-      s.scale.setScalar((5 + d * (i === 2 ? 0.02 : 0.03)) * f + 0.001);
+      s.scale.setScalar((5 + d * (i === 2 ? 0.014 : 0.022)) * f + 0.001);
       s.material.opacity = f;
     });
-    navegacion.forEach((s) => s.scale.setScalar(2.2 + d * 0.012));
+    navegacion.forEach((s) => s.scale.setScalar(2 + d * 0.008));
+    avion.visible = t < 4.75;
   };
 
   medir();
-  poner(0);
+  poner(INICIO);
   addEventListener('resize', medir);
   await r.compileAsync(esc, cam);
 
@@ -127,6 +249,7 @@ export async function prepararVuelo(donde: HTMLElement): Promise<Vuelo> {
     if (!vivo) return;
     vivo = false;
     fin();
+    mirar(0);
     removeEventListener('resize', medir);
     esc.traverse((o) => {
       if (o instanceof Mesh) o.geometry.dispose();
@@ -139,20 +262,20 @@ export async function prepararVuelo(donde: HTMLElement): Promise<Vuelo> {
 
   return {
     cerrar,
-    volar: () =>
+    volar: (alPosar) =>
       new Promise<void>((ok) => {
         fin = ok;
+        medir();
         donde.append(r.domElement);
-        let t = 0, antes = performance.now();
+        let t = INICIO, antes = performance.now();
         const cuadro = (ahora: number) => {
           if (!vivo) return;
           // si un equipo se traba un instante, el avión no salta
-          t += Math.min(0.05, Math.max(0, (ahora - antes) / 1000));
+          t += Math.min(0.05, Math.max(0, (ahora - antes) / 1000)) * RITMO;
           antes = ahora;
-          poner(t);
+          poner(t, alPosar);
           r.render(esc, cam);
-          if (t > DUR + 0.12) ok();
-          if (t > DUR + 1.1) cerrar();
+          if (t > FIN + 0.02) cerrar();
           else requestAnimationFrame(cuadro);
         };
         requestAnimationFrame(cuadro);

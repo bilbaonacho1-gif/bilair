@@ -131,31 +131,42 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
     }
   };
 
-  // BILAIR cae letra por letra y rebota apenas sobre las nubes
+  const trazos = [...palabra.querySelectorAll('path')];
+  // la letra toca las nubes: levanta polvo y empuja un poco el banco de adelante
+  const golpear = (l: Element) => {
+    const b = l.getBoundingClientRect(), c = escena.getBoundingClientRect();
+    nube(b.left + b.width / 2 - c.left, b.bottom - c.top - b.height * 0.1);
+    frente.animate([{ translate: '0 0' }, { translate: '0 1.1%', offset: 0.25 }, { translate: '0 0' }], { duration: 520, easing: 'ease-out', composite: 'add' });
+  };
+  const rebote = (lado: number): Keyframe[] => [
+    { transform: 'translateY(0) rotate(0deg)', easing: 'cubic-bezier(.15,.6,.4,1)' },
+    { transform: `translateY(-26px) rotate(${-lado * 2.2}deg)`, offset: 0.3, easing: 'cubic-bezier(.6,0,.85,.4)' },
+    { transform: 'translateY(0) rotate(0deg)', offset: 0.6, easing: 'cubic-bezier(.15,.6,.4,1)' },
+    { transform: `translateY(-6px) rotate(${lado * 0.5}deg)`, offset: 0.76, easing: 'cubic-bezier(.6,0,.85,.4)' },
+    { transform: 'translateY(0) rotate(0deg)' },
+  ];
+  // La letra que soltó el avión llegó a su lugar
+  const posar = (i: number) => {
+    hero.dataset.estado = 'cayendo';
+    const l = trazos[i];
+    l.style.opacity = '1';
+    l.animate(rebote(i % 2 ? 1 : -1), { duration: 675 });
+    golpear(l);
+  };
+  // Sin avión, BILAIR cae solo, letra por letra
   const caer = () => {
-    const alto = palabra.getBoundingClientRect().bottom;
+    const alto = palabra.getBoundingClientRect().bottom * (1000 / palabra.clientWidth);
     const orden = [2, 0, 4, 1, 5, 3];
-    palabra.querySelectorAll('path').forEach((l, i) => {
-      const demora = 260 + orden.indexOf(i) * 135, dur = 1250, golpe = 0.46;
+    trazos.forEach((l, i) => {
       const lado = i % 2 ? 1 : -1;
-      const u = 1000 / palabra.clientWidth;
-      l.animate(
-        [
-          { transform: `translateY(${-alto * u}px) rotate(${lado * 13}deg)`, easing: 'cubic-bezier(.5,0,.9,.55)' },
-          { transform: 'translateY(0) rotate(0deg)', offset: golpe, easing: 'cubic-bezier(.15,.6,.4,1)' },
-          { transform: `translateY(-26px) rotate(${-lado * 2.2}deg)`, offset: 0.62, easing: 'cubic-bezier(.6,0,.85,.4)' },
-          { transform: 'translateY(0) rotate(0deg)', offset: 0.78, easing: 'cubic-bezier(.15,.6,.4,1)' },
-          { transform: `translateY(-6px) rotate(${lado * 0.5}deg)`, offset: 0.87, easing: 'cubic-bezier(.6,0,.85,.4)' },
-          { transform: 'translateY(0) rotate(0deg)' },
-        ],
-        { duration: dur, delay: demora, fill: 'backwards' },
-      );
-      setTimeout(() => {
-        const b = l.getBoundingClientRect();
-        const c = escena.getBoundingClientRect();
-        nube(b.left + b.width / 2 - c.left, b.bottom - c.top - b.height * 0.1);
-        frente.animate([{ translate: '0 0' }, { translate: '0 1.1%', offset: 0.25 }, { translate: '0 0' }], { duration: 520, easing: 'ease-out', composite: 'add' });
-      }, demora + dur * golpe);
+      l.style.opacity = '1';
+      const a = l.animate([{ transform: `translateY(${-alto}px) rotate(${lado * 13}deg)` }, { transform: 'none' }], {
+        duration: 575, delay: 260 + orden[i] * 135, easing: 'cubic-bezier(.5,0,.9,.55)', fill: 'backwards',
+      });
+      a.onfinish = () => {
+        l.animate(rebote(lado), { duration: 675 });
+        golpear(l);
+      };
     });
   };
 
@@ -194,23 +205,29 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
     let tarde = false;
     const vuelo = conAvion()
       ? await Promise.race([
-          import('./avion').then((m) => m.prepararVuelo($('.cabina'))).then((v) => (tarde ? (v.cerrar(), null) : v)).catch(() => null),
+          import('./avion').then((m) => m.prepararVuelo($('.cabina'), palabra.firstElementChild!, (n) => escena.style.setProperty('--mira', n.toFixed(4)))).then((v) => (tarde ? (v.cerrar(), null) : v)).catch(() => null),
           espera(6000).then(() => ((tarde = true), null)),
         ])
       : null;
     await listas;
+    let posadas = 0;
     if (vuelo && !lejos()) {
       hero.dataset.estado = 'volando';
+      trazos.forEach((l) => (l.style.opacity = '0'));
       // tocar, bajar o apretar una tecla saltea el vuelo
-      const saltar = () => vuelo.cerrar();
       const corte = new AbortController();
-      for (const e of ['pointerdown', 'wheel', 'keydown', 'touchmove']) addEventListener(e, saltar, { passive: true, signal: corte.signal });
-      await vuelo.volar();
+      for (const e of ['pointerdown', 'wheel', 'keydown', 'touchmove']) addEventListener(e, () => vuelo.cerrar(), { passive: true, signal: corte.signal });
+      await vuelo.volar((i) => (posadas++, posar(i)));
       corte.abort();
     } else vuelo?.cerrar();
     hero.dataset.estado = 'cayendo';
-    caer();
-    await espera(1150);
+    if (posadas) {
+      trazos.forEach((l) => (l.style.opacity = '1'));
+      await espera(120);
+    } else {
+      caer();
+      await espera(1150);
+    }
     llegar();
     hero.dataset.estado = 'listo';
   })();
