@@ -8,6 +8,8 @@ Web de Bilair: https://bilair.vercel.app. La compra se hace en la tienda (www.bi
 - `src/carrito.ts` y `api/carrito.js`: carrito propio, guardado en el navegador. Al finalizar, `api/carrito.js` revisa el stock, carga las prendas en un carrito de la tienda (Tiendanube) y devuelve el enlace para pagarlo. El pago, el envío y el pedido siguen siendo de la tienda.
 - `arte/bancos.py`: genera `noche.webp`, `dia.webp` y `dia-lejos.webp` a partir de `nubes.png` y `frente.png`.
 - `arte/capucha.py`: baja la estampa de los buzos Metrópolis, Hostia y Valencia para que quede debajo de la capucha. Deja las imágenes corregidas en `arte/buzos/`; `catalogo.py` y `recortes.py` las usan en lugar de las de la tienda. Va antes que esos dos.
+- `arte/corte.py`: recorta la prenda del fondo blanco de la tienda. Las fotos `m*.webp` son transparentes y con sombra; el fondo es `--tela` en `style.css`.
+- `src/arrastrar.ts`: arrastrar las filas con el mouse. `src/fluir.ts` también pinta las barras del navegador del celular; en pantallas táctiles no se mueve nada por código pegado al scroll.
 - `src/gente.ts`: «Así se lleva», fotos con las prendas etiquetadas. Para mostrar el Instagram de alguien, agregarle `ig: 'usuario'`.
 - `src/drops.ts`: los drops, del más nuevo al más viejo. Acá se elige la foto de campaña de cada uno.
 - `src/ficha.ts`: la ficha de cada prenda.

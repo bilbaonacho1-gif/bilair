@@ -126,7 +126,7 @@ export interface Vuelo {
 export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar: (n: number) => void): Promise<Vuelo> {
   const r = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/avion/avion.glb');
-  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  r.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(hover: none)').matches ? 1.75 : 2));
   r.toneMapping = ACESFilmicToneMapping;
   r.domElement.className = 'vuelo';
   r.domElement.setAttribute('aria-hidden', 'true');

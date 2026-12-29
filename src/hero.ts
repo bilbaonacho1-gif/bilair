@@ -1,5 +1,6 @@
 import carrusel from './carrusel.json';
 import { porId, type Prenda } from './datos';
+import { tactil } from './fluir';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const lim = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -20,10 +21,12 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
   let giro = 0, vel = 0, entrada = 1, foco = 0;
   let radio = 600, visible = true, previo = 0, arrastre: { x: number; id: number; mov: number } | null = null;
 
+  let recorrido = 1;
   const medir = () => {
+    recorrido = hero.offsetHeight - escena.offsetHeight || 1;
     // la cámara está en el centro: cuanto más angosto el radio frente a la pantalla, más se cierra la curva
     const abre = Math.tan((paso * Math.PI) / 180) / 1.14;
-    const lado = Math.min(Math.max(innerWidth * 0.5 * abre, 112), innerHeight * 0.27);
+    const lado = Math.min(Math.max(innerWidth * 0.5 * abre, 112), escena.clientHeight * 0.27);
     radio = lado / abre;
     arco.style.perspective = `${radio}px`;
     arco.style.setProperty('--lado', `${lado}px`);
@@ -35,8 +38,9 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
       if (a > 180) a -= 360;
       if (a < -180) a += 360;
       const ve = Math.abs(a) < 70;
-      el.style.visibility = ve ? 'visible' : 'hidden';
-      if (!ve) return;
+      // las que no se ven quedan listas pero transparentes: esconderlas obliga a redibujarlas al volver
+      el.style.pointerEvents = ve ? '' : 'none';
+      if (!ve) return void (el.style.opacity = '0');
       const flota = quieto.matches ? 0 : Math.sin(t / 1300 + i * 1.7) * radio * 0.008;
       // y el riel hace un arco: baja hacia los costados
       const arqueo = (1 - Math.cos((a * Math.PI) / 180)) * radio * 0.17;
@@ -48,6 +52,7 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
   const cuadro = (t: number) => {
     const dt = Math.min(50, t - previo);
     previo = t;
+    if (document.documentElement.classList.contains('fija')) return void requestAnimationFrame(cuadro);
     if (!arrastre) {
       vel *= Math.exp(-dt / 420);
       foco += ((arco.matches(':hover') ? 1 : 0) - foco) * lim(dt / 260);
@@ -60,7 +65,7 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
 
   // Al bajar, el sol se pone, el logo se hunde en las nubes y se hace de noche
   const atardecer = () => {
-    const p = lim(scrollY / (hero.offsetHeight - innerHeight || 1));
+    const p = lim(scrollY / recorrido);
     escena.style.setProperty('--p', p.toFixed(4));
     document.body.classList.toggle('anochece', p > 0.42);
   };
@@ -106,7 +111,8 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
     giro -= e.deltaX * 0.06;
   }, { passive: false });
 
-  addEventListener('resize', () => (medir(), atardecer()));
+  // no con 'resize': en el celular salta cada vez que se esconde la barra del navegador
+  new ResizeObserver(() => (medir(), atardecer())).observe(escena);
   addEventListener('scroll', atardecer, { passive: true });
   medir();
   atardecer();
@@ -115,7 +121,7 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
   // Nube que salta con el golpe: se abre hacia afuera del centro
   const nube = (x: number, y: number) => {
     const fuera = (x / escena.clientWidth - 0.5) * 2;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < (tactil ? 4 : 8); k++) {
       const p = document.createElement('i');
       const r = 7 + Math.random() * 11;
       p.style.cssText = `left:${x}px;top:${y}px;width:${r}vmax;height:${r * 0.7}vmax`;
@@ -137,7 +143,7 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
   const golpe = () => {
     const s = innerHeight * 0.017;
     escena.animate(
-      [0, 1, -0.62, 0.38, -0.2, 0.09, 0].map((k, n) => ({ transform: `translate(${(n % 2 ? 0.35 : -0.35) * k * s}px,${k * s}px) scale(${1 + Math.abs(k) * 0.02})` })),
+      (tactil ? [0, 1, 0] : [0, 1, -0.62, 0.38, -0.2, 0.09, 0]).map((k, n) => ({ transform: `translate(${(n % 2 ? 0.35 : -0.35) * k * s}px,${k * s}px) scale(${1 + Math.abs(k) * 0.02})` })),
       { duration: 620, easing: 'ease-out' },
     );
     for (const [el, d] of [[frente, 5], [$('.nubes'), 1.6]] as const)

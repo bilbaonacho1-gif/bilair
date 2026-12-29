@@ -1,3 +1,4 @@
+import { arrastrar } from './arrastrar';
 import { banco } from './fluir';
 import { gente } from './gente';
 import { PRENDAS, foto, pesos, porId, type Prenda } from './datos';
@@ -81,5 +82,6 @@ export function montarDrops(cont: HTMLElement, abrir: (p: Prenda) => void) {
     };
     riel.addEventListener('scroll', ver, { passive: true });
     new ResizeObserver(ver).observe(riel);
+    arrastrar(riel);
   });
 }

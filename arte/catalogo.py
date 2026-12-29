@@ -2,7 +2,8 @@
 uso: catalogo.py carpeta_de_trabajo   (ahí tiene que estar shop/prod.json y simg/; ver README)"""
 import json,re,sys,os,shutil
 import numpy as np
-from PIL import Image
+from PIL import Image,ImageFilter
+from corte import gorra,prenda
 from concurrent.futures import ProcessPoolExecutor
 S=sys.argv[1].rstrip('/')+'/'; R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
 OUT=R+'public/prendas/'
@@ -40,10 +41,12 @@ def una(p):
         im=Image.open(fijo if k==0 and os.path.exists(fijo) else f"{S}simg/{p['slug']}__{k}.webp").convert('RGB'); c=clase(im)
         if c=='guia': continue
         if c=='mockup' and len(m)<2:
-            a=np.asarray(im); ys,xs=np.where(a.min(-1)<238); im=im.crop((max(0,xs.min()-4),max(0,ys.min()-4),xs.max()+5,ys.max()+5))
+            # recortada y con una sombra suave: el color de fondo lo pone la página, así las blancas se ven
+            im=Image.fromarray((gorra if s.startswith('gorr') else prenda)(np.asarray(im)),'RGBA')
             q=min(640/im.width,740/im.height); q=min(q,560/im.width if tipo(p)=='gorra' else 9); im=im.resize((round(im.width*q),round(im.height*q)),3)
-            t=Image.new('RGB',(720,900),'white'); t.paste(im,((720-im.width)//2,(900-im.height)//2)); im=t
-            n=f'm{len(m)}.webp'; m.append(n); im.save(f'{d}/{n}',quality=80,method=5)
+            x,y=(720-im.width)//2,(900-im.height)//2; t=Image.new('RGBA',(720,900),(70,22,4,0)); al=Image.new('L',(720,900)); al.paste(im.getchannel('A'),(x,y+16))
+            t.putalpha(al.filter(ImageFilter.GaussianBlur(17)).point(lambda v:round(v*.34))); capa=Image.new('RGBA',(720,900)); capa.paste(im,(x,y)); im=Image.alpha_composite(t,capa)
+            n=f'm{len(m)}.webp'; m.append(n); im.save(f'{d}/{n}',quality=80,alpha_quality=85,method=5)
         elif c=='foto' and len(f)<4:
             im.thumbnail((760,1000),3); n=f'f{len(f)}.webp'; f.append(n); im.save(f'{d}/{n}',quality=74,method=5)
     v=p['v']; D=drop(p); r=next((i for i,x in enumerate(ORDEN[D]) if re.search(x,s)),99)
