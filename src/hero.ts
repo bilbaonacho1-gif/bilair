@@ -62,8 +62,7 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
   const atardecer = () => {
     const p = lim(scrollY / (hero.offsetHeight - innerHeight || 1));
     escena.style.setProperty('--p', p.toFixed(4));
-    document.body.classList.toggle('anochece', p > 0.5);
-    document.body.classList.toggle('noche-cerrada', scrollY > hero.offsetHeight - innerHeight * 0.4);
+    document.body.classList.toggle('anochece', p > 0.42);
   };
 
   new IntersectionObserver(([e]) => {

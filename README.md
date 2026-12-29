@@ -4,6 +4,8 @@ Web de Bilair: https://bilair.vercel.app. La compra se hace en la tienda (www.bi
 
 - `src/hero.ts`: el atardecer, la caída del logo y el carrusel curvo.
 - `src/avion.ts`: el avión sale del sol con BIL en un ala y AIR en la otra, pasa por encima y suelta las letras, que se arman como BILAIR frente a la cámara y caen en bloque sobre las nubes (three.js, se carga aparte y se libera al terminar). Los tiempos están arriba del archivo. Se ve una vez por visita.
+- `src/fluir.ts`: une la página en un solo cielo. Desplazamiento con inercia (Lenis), bancos de nubes entre secciones, prendas que entran deslizándose y barra que toma el color de lo que tiene detrás.
+- `arte/bancos.py`: genera `noche.webp`, `dia.webp` y `dia-lejos.webp` a partir de `nubes.png` y `frente.png`.
 - `src/gente.ts`: «Así se lleva», fotos con las prendas etiquetadas. Para mostrar el Instagram de alguien, agregarle `ig: 'usuario'`.
 - `src/drops.ts`: los drops, del más nuevo al más viejo. Acá se elige la foto de campaña de cada uno.
 - `src/ficha.ts`: la ficha de cada prenda.

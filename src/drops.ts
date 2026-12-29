@@ -1,3 +1,4 @@
+import { banco } from './fluir';
 import { gente } from './gente';
 import { PRENDAS, foto, pesos, porId, type Prenda } from './datos';
 
@@ -41,7 +42,12 @@ export function montarDrops(cont: HTMLElement, abrir: (p: Prenda) => void) {
       <ul class="riel">${campania(d.fotos[0])}${items.join('')}</ul>
     </section>`;
   }).join('');
-  cont.querySelector('#argentina')!.insertAdjacentHTML('afterend', gente());
+  cont.querySelector('#argentina')!.insertAdjacentHTML('afterend', banco('dia') + gente() + banco('noche', 'ocaso'));
+  cont.insertAdjacentHTML('afterbegin', banco('noche', 'bajada'));
+  cont.insertAdjacentHTML('beforeend', banco('dia'));
+
+  // Las fotos aparecen de a poco cuando terminan de cargar
+  for (const e of ['load', 'error']) cont.addEventListener(e, (x) => (x.target as Element).classList.add('ya'), true);
 
   cont.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');
@@ -51,10 +57,18 @@ export function montarDrops(cont: HTMLElement, abrir: (p: Prenda) => void) {
     if (b.dataset.id) abrir(porId.get(b.dataset.id)!);
     else if (b.dataset.dir) riel.scrollBy({ left: Number(b.dataset.dir) * riel.clientWidth * 0.8, behavior: 'smooth' });
     else {
-      const abierto = drop.classList.toggle('grilla');
-      b.setAttribute('aria-expanded', String(abierto));
-      b.textContent = abierto ? 'Ver menos' : `Ver las ${riel.querySelectorAll('.prenda').length}`;
-      if (!abierto) drop.scrollIntoView({ block: 'start' });
+      const cambiar = () => {
+        const abierto = drop.classList.toggle('grilla');
+        b.setAttribute('aria-expanded', String(abierto));
+        b.textContent = abierto ? 'Ver menos' : `Ver las ${riel.querySelectorAll('.prenda').length}`;
+        [...riel.children].forEach((li) => ((li as HTMLElement).style.transform = ''));
+        if (!abierto) drop.scrollIntoView({ block: 'start', behavior: 'instant' });
+      };
+      // cada prenda viaja de su lugar en la fila a su lugar en la grilla
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return cambiar();
+      const viajan = ([...riel.children] as HTMLElement[]).filter((li) => li.className !== 'campania').slice(0, 10);
+      viajan.forEach((li, i) => (li.style.viewTransitionName = `prenda-${i}`));
+      document.startViewTransition(cambiar).finished.finally(() => viajan.forEach((li) => (li.style.viewTransitionName = '')));
     }
   });
 
