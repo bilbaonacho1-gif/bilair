@@ -113,60 +113,64 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
   atardecer();
   requestAnimationFrame(cuadro);
 
+  // Nube que salta con el golpe: se abre hacia afuera del centro
   const nube = (x: number, y: number) => {
-    for (let k = 0; k < 7; k++) {
+    const fuera = (x / escena.clientWidth - 0.5) * 2;
+    for (let k = 0; k < 8; k++) {
       const p = document.createElement('i');
-      const r = 5 + Math.random() * 8;
-      p.style.cssText = `left:${x}px;top:${y}px;width:${r}vmax;height:${r * 0.72}vmax`;
+      const r = 7 + Math.random() * 11;
+      p.style.cssText = `left:${x}px;top:${y}px;width:${r}vmax;height:${r * 0.7}vmax`;
       polvo.append(p);
-      const dx = (Math.random() - 0.5) * 17, dy = -2 - Math.random() * 6;
+      const dx = fuera * (5 + Math.random() * 13) + (Math.random() - 0.5) * 15, dy = -3 - Math.random() * 10;
       p.animate(
         [
-          { transform: 'translate(-50%,-30%) scale(.35)', opacity: 0 },
-          { transform: `translate(calc(-50% + ${dx * 0.55}vmax),calc(-40% + ${dy * 0.7}vmax)) scale(1)`, opacity: 0.85, offset: 0.22 },
-          { transform: `translate(calc(-50% + ${dx}vmax),calc(-40% + ${dy}vmax)) scale(1.7)`, opacity: 0 },
+          { transform: 'translate(-50%,-20%) scale(.3)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${dx * 0.65}vmax),calc(-40% + ${dy}vmax)) scale(1.05)`, opacity: 0.95, offset: 0.2 },
+          { transform: `translate(calc(-50% + ${dx}vmax),calc(-40% + ${dy * 0.55}vmax)) scale(1.9)`, opacity: 0 },
         ],
-        { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.12,.7,.3,1)' },
+        { duration: 1300 + Math.random() * 900, easing: 'cubic-bezier(.1,.75,.25,1)' },
       ).finished.then(() => p.remove(), () => p.remove());
     }
   };
 
   const trazos = [...palabra.querySelectorAll('path')];
-  // la letra toca las nubes: levanta polvo y empuja un poco el banco de adelante
-  const golpear = (l: Element) => {
-    const b = l.getBoundingClientRect(), c = escena.getBoundingClientRect();
-    nube(b.left + b.width / 2 - c.left, b.bottom - c.top - b.height * 0.1);
-    frente.animate([{ translate: '0 0' }, { translate: '0 1.1%', offset: 0.25 }, { translate: '0 0' }], { duration: 520, easing: 'ease-out', composite: 'add' });
+  // El golpe del bloque: tiembla la vista y las nubes se hunden y vuelven despacio
+  const golpe = () => {
+    const s = innerHeight * 0.017;
+    escena.animate(
+      [0, 1, -0.62, 0.38, -0.2, 0.09, 0].map((k, n) => ({ transform: `translate(${(n % 2 ? 0.35 : -0.35) * k * s}px,${k * s}px) scale(${1 + Math.abs(k) * 0.02})` })),
+      { duration: 620, easing: 'ease-out' },
+    );
+    for (const [el, d] of [[frente, 5], [$('.nubes'), 1.6]] as const)
+      el.animate([{ translate: '0 0' }, { translate: `0 ${d}%`, offset: 0.13, easing: 'cubic-bezier(.3,0,.2,1)' }, { translate: `0 ${-d * 0.18}%`, offset: 0.62, easing: 'ease-in-out' }, { translate: '0 0' }], {
+        duration: 1500, easing: 'ease-out', composite: 'add',
+      });
   };
-  const rebote = (lado: number): Keyframe[] => [
-    { transform: 'translateY(0) rotate(0deg)', easing: 'cubic-bezier(.15,.6,.4,1)' },
-    { transform: `translateY(-26px) rotate(${-lado * 2.2}deg)`, offset: 0.3, easing: 'cubic-bezier(.6,0,.85,.4)' },
-    { transform: 'translateY(0) rotate(0deg)', offset: 0.6, easing: 'cubic-bezier(.15,.6,.4,1)' },
-    { transform: `translateY(-6px) rotate(${lado * 0.5}deg)`, offset: 0.76, easing: 'cubic-bezier(.6,0,.85,.4)' },
-    { transform: 'translateY(0) rotate(0deg)' },
-  ];
-  // La letra que soltó el avión llegó a su lugar
+  // La letra llega con peso: se hunde en la nube y sube lento a su lugar. No rebota.
   const posar = (i: number) => {
     hero.dataset.estado = 'cayendo';
     const l = trazos[i];
     l.style.opacity = '1';
-    l.animate(rebote(i % 2 ? 1 : -1), { duration: 675 });
-    golpear(l);
+    l.animate(
+      [
+        { transform: 'translateY(0) scaleY(1)', easing: 'cubic-bezier(.1,.7,.3,1)' },
+        { transform: 'translateY(20px) scaleY(.955)', offset: 0.14, easing: 'cubic-bezier(.35,0,.2,1)' },
+        { transform: 'translateY(0) scaleY(1)' },
+      ],
+      { duration: 1050 },
+    );
+    if (!i) golpe();
+    const b = l.getBoundingClientRect(), c = escena.getBoundingClientRect();
+    nube(b.left + b.width / 2 - c.left, b.bottom - c.top - b.height * 0.08);
   };
-  // Sin avión, BILAIR cae solo, letra por letra
+  // Sin avión, BILAIR cae entero desde arriba
   const caer = () => {
     const alto = palabra.getBoundingClientRect().bottom * (1000 / palabra.clientWidth);
-    const orden = [2, 0, 4, 1, 5, 3];
     trazos.forEach((l, i) => {
-      const lado = i % 2 ? 1 : -1;
       l.style.opacity = '1';
-      const a = l.animate([{ transform: `translateY(${-alto}px) rotate(${lado * 13}deg)` }, { transform: 'none' }], {
-        duration: 575, delay: 260 + orden[i] * 135, easing: 'cubic-bezier(.5,0,.9,.55)', fill: 'backwards',
-      });
-      a.onfinish = () => {
-        l.animate(rebote(lado), { duration: 675 });
-        golpear(l);
-      };
+      l.animate([{ transform: `translateY(${-alto}px)` }, { transform: 'none' }], {
+        duration: 560, delay: 260, easing: 'cubic-bezier(.55,0,.95,.5)', fill: 'backwards',
+      }).onfinish = () => posar(i);
     });
   };
 
@@ -223,10 +227,10 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
     hero.dataset.estado = 'cayendo';
     if (posadas) {
       trazos.forEach((l) => (l.style.opacity = '1'));
-      await espera(120);
+      await espera(420);
     } else {
       caer();
-      await espera(1150);
+      await espera(1350);
     }
     llegar();
     hero.dataset.estado = 'listo';

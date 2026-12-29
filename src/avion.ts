@@ -44,11 +44,12 @@ function curva(P: [number, number][]) {
 const INICIO = 0.5, RITMO = 1.08;
 const SUELTA = 3.72; // se despegan
 const FRENO = 0.3;
-const CAIDA = 1.0;
-const TURNO = [2, 0, 4, 1, 5, 3].map((o) => SUELTA + 0.24 + o * 0.095);
-const FIN = Math.max(...TURNO) + CAIDA;
+const ARMADA = 4.42; // ya formaron BILAIR frente a la cámara
+const CAE = 4.68; // y cae el bloque entero
+const CAIDA = 0.42;
+const FIN = CAE + CAIDA;
 // Cuánto baja el paisaje (en altos de pantalla) mientras se mira al avión: un solo ida y vuelta, suave en las dos puntas
-const paisaje = (t: number) => 1.05 * suave(0.85, 3.05, t) * (1 - suave(3.4, 5.25, t));
+const paisaje = (t: number) => 1.05 * suave(0.85, 3.05, t) * (1 - suave(3.35, 4.9, t));
 const distancia = curva([[0, 1000], [1.35, 290], [2.45, 92], [2.95, 60], [3.85, 31], [4.3, -14], [4.85, -300], [6.5, -3000]].map(([a, b]) => [a, Math.asinh(b / 40)]));
 const vista = curva([[0, 4], [0.8, 5.2], [1.7, 12.5], [2.5, 33], [3, 45.5], [3.75, 56.5], [4.05, 52], [4.7, 17], [5.1, 6], [6.5, 6]]);
 const alabeo = curva([[0, -15], [1.2, -10], [2.4, -2.5], [3.1, 0.8], [3.8, 0], [4.6, 2], [6.5, 4]]);
@@ -163,7 +164,7 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
   letras.forEach(({ m }) => esc.add(m));
 
   let k = 1, H = 52, vertical = false, prop = 1;
-  let W = 1, Hp = 1, logo = { x: 0, y: 0, w: 1 };
+  let W = 1, Hp = 1, logo = { x: 0, y: 0, w: 1 }, aire = logo;
   const medir = () => {
     W = donde.clientWidth;
     Hp = donde.clientHeight;
@@ -175,6 +176,8 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
     H = 52 * k;
     const c = donde.getBoundingClientRect(), l = destino.getBoundingClientRect();
     logo = { x: l.left - c.left, y: l.top - c.top, w: l.width };
+    const w = Math.min(l.width * 1.22, W * 0.95);
+    aire = { x: (W - w) / 2, y: Hp * 0.33 - w * 0.095, w };
   };
 
   // Dónde están el avión y la cámara en cada momento
@@ -207,16 +210,17 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
     // el lugar del logo se mueve con el paisaje, así las letras caen sobre las nubes y no sobre la pantalla
     const n = paisaje(t), ly = logo.y + n * Hp;
     letras.forEach(({ m, plana, ala }, i) => {
-      const u = Math.min(1, Math.max(0, (t - TURNO[i]) / CAIDA));
       const p = m.geometry.getAttribute('position') as BufferAttribute;
-      const forma = suave(0, 0.8, u), baja = u * u * (0.35 + 0.65 * u);
+      const arma = suave(SUELTA + 0.04 + Math.abs(i - 2.5) * 0.03, ARMADA, t);
+      const u = Math.min(1, Math.max(0, (t - CAE) / CAIDA)), cae = Math.pow(u, 2.3);
+      // suspendidas: más grandes (más cerca) y arriba; justo antes de caer toman un poco de envión hacia arriba
+      const w = mezcla(aire.w, logo.w, cae), ox = mezcla(aire.x, logo.x, cae), oy = mezcla(aire.y - Hp * 0.022 * suave(4.2, CAE, t), ly, cae);
       for (let q = 0; q < p.count; q++) {
         v.fromArray(ala, q * 3).applyMatrix4(M);
         if (t > SUELTA) {
-          const z0 = Math.max(1, -v.z), z = Math.exp(mezcla(Math.log(z0), Math.log(D), forma));
-          const x1 = (logo.x + (plana[q * 3] / 1000) * logo.w - W / 2) * px, y1 = (Hp / 2 - ly - (plana[q * 3 + 1] / 1000) * logo.w) * px;
-          const sx = mezcla((v.x / z0) * (th / tg), x1 / D, forma), sy = mezcla((v.y / z0) * (th / tg), y1 / D, baja);
-          v.set(sx * z, sy * z, -z);
+          const z0 = Math.max(1, -v.z), z = Math.exp(mezcla(Math.log(z0), Math.log(D), arma));
+          const x1 = (ox + (plana[q * 3] / 1000) * w - W / 2) * px, y1 = (Hp / 2 - oy - (plana[q * 3 + 1] / 1000) * w) * px;
+          v.set(mezcla((v.x / z0) * (th / tg), x1 / D, arma) * z, mezcla((v.y / z0) * (th / tg), y1 / D, arma) * z, -z);
         }
         v.applyMatrix4(cam.matrixWorld);
         p.setXYZ(q, v.x, v.y, v.z);

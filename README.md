@@ -3,7 +3,7 @@
 Web de Bilair: https://bilair.vercel.app. La compra se hace en la tienda (www.bilair.com.ar); esta página solo la enlaza y la lee.
 
 - `src/hero.ts`: el atardecer, la caída del logo y el carrusel curvo.
-- `src/avion.ts`: el avión sale del sol con BIL en un ala y AIR en la otra, pasa por encima y suelta las letras, que caen y forman el logo (three.js, se carga aparte y se libera al terminar). Los tiempos están arriba del archivo. Se ve una vez por visita.
+- `src/avion.ts`: el avión sale del sol con BIL en un ala y AIR en la otra, pasa por encima y suelta las letras, que se arman como BILAIR frente a la cámara y caen en bloque sobre las nubes (three.js, se carga aparte y se libera al terminar). Los tiempos están arriba del archivo. Se ve una vez por visita.
 - `src/gente.ts`: «Así se lleva», fotos con las prendas etiquetadas. Para mostrar el Instagram de alguien, agregarle `ig: 'usuario'`.
 - `src/drops.ts`: los drops, del más nuevo al más viejo. Acá se elige la foto de campaña de cada uno.
 - `src/ficha.ts`: la ficha de cada prenda.
