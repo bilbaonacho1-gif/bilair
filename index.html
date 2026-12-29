@@ -3,37 +3,63 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b4597" />
-    <title>BILAIR</title>
-    <meta name="description" content="BILAIR. A volar." />
-    <meta property="og:title" content="BILAIR" />
-    <meta property="og:description" content="A volar." />
-    <meta property="og:image" content="/film/og.jpg" />
+    <meta name="theme-color" content="#c23a03" />
+    <title>Bilair | Vistiendo culturas</title>
+    <meta name="description" content="Remeras, buzos y gorras de Bilair. Los drops Argentina, Mundial, España y El Despegue, con precios y talles." />
+    <meta property="og:title" content="Bilair | Vistiendo culturas" />
+    <meta property="og:description" content="Los drops Argentina, Mundial, España y El Despegue." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bilair.vercel.app/" />
+    <meta property="og:image" content="https://bilair.vercel.app/og.jpg" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="/cielo/nubes.webp" />
+    <link rel="preload" as="image" href="/cielo/frente.webp" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main class="film" data-state="loading">
-      <!-- El escenario cubre la pantalla con la misma proporción que el video: así el logo queda clavado sobre el del último cuadro -->
-      <div class="stage">
-        <div class="sky" aria-hidden="true"></div>
-        <video class="reel" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
-        <h1 class="logo" aria-label="BILAIR"><svg aria-hidden="true" viewBox="0 0 4364.0 686"><path d="M0 686V-2H594Q651 -2 697.5 19.5Q744 41 771.5 79Q799 117 799 167Q799 217 782 249Q765 281 736.5 299.5Q708 318 674 327V331Q713 339 745 358.5Q777 378 796 413Q815 448 815 503Q815 558 786.5 599Q758 640 709 663Q660 686 600 686ZM247 526H501Q528 526 545 510Q562 494 562 462Q562 447 554.5 434.5Q547 422 533 415Q519 408 501 408H247ZM247 266H485Q504 266 517.5 258.5Q531 251 538.5 237Q546 223 546 202Q546 180 528 164.5Q510 149 485 149H247Z"/><path d="M942 686V-2H1189V686Z"/><path d="M1349 686V-2H1596V497H2042V686Z"/><path d="M2081 686 2414 -2H2686L3019 686H2754L2713 595H2376L2336 686ZM2451 424H2638L2590 308Q2587 300 2582 286.5Q2577 273 2571 256Q2565 239 2559.5 222Q2554 205 2549 191H2542Q2536 208 2528 230Q2520 252 2512.5 273Q2505 294 2499 308Z"/><path d="M3113 686V-2H3360V686Z"/><path d="M3520 686V-2H4116Q4193 -2 4244.5 30Q4296 62 4322 114Q4348 166 4348 226Q4348 295 4317.5 348.5Q4287 402 4228 434L4364 686H4085L3981 471H3767V686ZM3767 300H4029Q4057 300 4076 282.5Q4095 265 4095 234Q4095 213 4086 198.5Q4077 184 4062.5 176.5Q4048 169 4029 169H3767Z"/></svg></h1>
-      </div>
+    <header class="barra">
+      <a class="marca" href="#inicio" aria-label="Bilair, ir al inicio"></a>
+      <nav aria-label="Drops">
+        <a href="#argentina">Argentina</a>
+        <a href="#mundial">Mundial</a>
+        <a href="#espana">España</a>
+        <a href="#despegue">El Despegue</a>
+        <a href="#accesorios">Gorras</a>
+      </nav>
+      <a class="tienda" href="https://www.bilair.com.ar/productos/">Tienda</a>
+    </header>
 
-      <div class="end">
-        <p>A volar.</p>
-        <a class="cta" href="https://www.bilair.com.ar">Entrar a la tienda</a>
-      </div>
-
-      <p class="credit">
-        Modelo 3D del avión: <a href="https://sketchfab.com/3d-models/airbus-a319-pincel-de-alas-1a63d67a03be499393f2171f646ccecf">Pincel de Alas</a>,
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modificado
-      </p>
-
-      <button class="ctl" type="button" data-skip>Saltar</button>
-      <button class="ctl" type="button" data-replay>Ver de nuevo</button>
+    <main>
+      <section class="hero" id="inicio" data-estado="cargando">
+        <div class="escena">
+          <img class="cielo" src="/cielo/cielo.webp" alt="" />
+          <div class="sol" aria-hidden="true"></div>
+          <img class="nubes" src="/cielo/nubes.webp" alt="" />
+          <p class="lema">Vistiendo culturas</p>
+          <div class="arco" aria-hidden="true"></div>
+          <h1 class="palabra" aria-label="Bilair"></h1>
+          <div class="polvo" aria-hidden="true"></div>
+          <img class="frente" src="/cielo/frente.webp" alt="" />
+          <div class="noche" aria-hidden="true"></div>
+        </div>
+      </section>
+      <div class="drops"></div>
     </main>
+
+    <footer class="pie">
+      <p class="abordo">Si llegaste hasta acá, ya estás a bordo.</p>
+      <ul>
+        <li><a href="https://www.bilair.com.ar/">Tienda</a></li>
+        <li><a href="https://www.instagram.com/bilair.st/">Instagram</a></li>
+        <li><a href="https://wa.me/541164863352">WhatsApp</a></li>
+        <li><a href="https://www.bilair.com.ar/politica-de-devolucion/">Cambios y devoluciones</a></li>
+      </ul>
+      <p class="dir">Av. Nazca 2666, Buenos Aires</p>
+      <div class="firma" aria-hidden="true"></div>
+    </footer>
+
+    <dialog class="ficha" aria-labelledby="ficha-nombre"></dialog>
+    <noscript><style>.hero{display:none}</style><p class="sinjs">Mirá el catálogo completo en <a href="https://www.bilair.com.ar/productos/">bilair.com.ar</a>.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

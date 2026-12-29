@@ -1,27 +1,38 @@
-# BILAIR
+# Bilair
 
-Página de presentación: un avión negro llega sobre un mar de nubes, pasa por encima con BIL bajo un ala y AIR bajo la otra, y las letras quedan en el cielo formando el logo. Al final hay un botón a la tienda (bilair.com.ar).
+Web de Bilair: https://bilair.vercel.app. La compra se hace en la tienda (www.bilair.com.ar); esta página solo la enlaza y la lee.
 
-## Página
+- `src/hero.ts`: el atardecer, la caída del logo y el carrusel curvo.
+- `src/drops.ts`: los drops, del más nuevo al más viejo. Acá se elige la foto de campaña de cada uno.
+- `src/ficha.ts`: la ficha de cada prenda.
+- `api/producto.js`: función de Vercel que lee precio y talles al momento desde la ficha pública de la tienda. Si falla, la ficha muestra lo de `src/catalogo.json`.
 
-- `index.html`, `src/main.ts`, `src/style.css`. Vite y TypeScript, sin framework.
-- `npm install`, `npm run dev`, `npm run build`. Vercel publica `main`.
-- Los videos y las imágenes están en `public/film`: una versión horizontal (16:9) y otra vertical para celulares.
-- Si el navegador no puede reproducir el video, o si la persona pidió menos movimiento, se muestra directamente el cuadro final.
+```
+npm install
+npm run dev
+```
 
-## Película
+`npm run dev` no levanta `api/`; ahí se ven los datos del catálogo guardado.
 
-Está en `film/` y se genera con `film/render.sh`:
+## Sumar o actualizar productos
 
-- `choreo.py`: recorrido del avión y de la cámara, y momento en que se despegan las letras.
-- `scene.py`: avión, luces y letras en Blender (Cycles).
-- `clouds.py`: nubes volumétricas y cielo.
-- `comp.py`, `full.py`, `salida.py`: composición, color y archivos para la web.
+Con Python 3.11 y `numpy pillow opencv-python-headless`:
 
-Si cambian el tamaño o la posición del logo en `choreo.py` (`logo`, `logo_y`), hay que actualizar `--logo-w` y `--logo-y` en `src/style.css`.
+```
+python arte/bajar.py trabajo       # baja las fichas y fotos públicas de la tienda
+python arte/catalogo.py trabajo    # arma src/catalogo.json y public/prendas/
+python arte/recortes.py trabajo    # prendas del carrusel (la lista está en el archivo)
+```
 
-## Créditos
+Un drop nuevo se agrega en `arte/catalogo.py` (`ORDEN` y `drop()`), en `src/drops.ts` y en el menú de `index.html`.
 
-Avión: “Airbus A319” de [Pincel de Alas](https://sketchfab.com/3d-models/airbus-a319-pincel-de-alas-1a63d67a03be499393f2171f646ccecf), licencia [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), repintado y modificado.
+## El atardecer
 
-La versión anterior del sitio (ropero, drops, mapa, Virtual Fit) está en el commit `d1e5fdc`.
+Las nubes son un render propio (`arte/nubes.py`, con `numba` y `scipy`):
+
+```
+python arte/atardecer.py cielo  trabajo/cielo.png  1600 900  52 6 200  0    60000 .75
+python arte/atardecer.py nubes  trabajo/nubes.png  2400 1350 52 6 200  0    60000 .5 .55
+python arte/atardecer.py frente trabajo/frente.png 2400 1350 52 6 -100 3000 4000  .5 .62
+python arte/capas.py trabajo
+```
