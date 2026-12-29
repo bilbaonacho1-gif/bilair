@@ -26,3 +26,19 @@ const REMERA: [string, number, number][] = [['S', 57, 66], ['M', 60, 68], ['L', 
 const BUZO: [string, number, number][] = [['S', 57, 70], ['M', 59, 73], ['L', 62, 75]];
 const MUNDIAL: [string, number, number][] = [['XS', 51, 68], ['S', 53, 70], ['M', 57, 72], ['L', 62, 75], ['XL', 65, 78]];
 export const medidas = (p: Prenda) => (p.drop === 'mundial' ? MUNDIAL : p.tipo === 'remera' ? REMERA : p.tipo === 'buzo' ? BUZO : null);
+
+// Precio y talles del momento, leídos de la tienda. Si no responde, quedan los del catálogo.
+const frescas = new Map<string, number>();
+export async function alDia(p: Prenda): Promise<boolean> {
+  if (Date.now() - (frescas.get(p.id) ?? 0) < 60_000) return false;
+  try {
+    const r = await fetch(`/api/producto?slug=${encodeURIComponent(p.slug)}`);
+    if (!r.ok || !r.headers.get('content-type')?.includes('json')) return false;
+    const v = (await r.json()) as { precio: number; transf: number | null; stock: boolean; talles: [string, boolean][] };
+    Object.assign(p, { precio: v.precio, transf: v.transf ?? p.transf, stock: v.stock, talles: v.talles });
+    frescas.set(p.id, Date.now());
+    return true;
+  } catch {
+    return false;
+  }
+}

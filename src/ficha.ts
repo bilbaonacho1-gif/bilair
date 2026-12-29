@@ -1,10 +1,26 @@
-import { enTienda, foto, medidas, pesos, type Prenda } from './datos';
+import { agregar } from './carrito';
+import { alDia, enTienda, foto, medidas, pesos, porId, type Prenda } from './datos';
 
 const dlg = document.querySelector<HTMLDialogElement>('.ficha')!;
 let actual = '';
 
-const talles = (L: [string, boolean][]) =>
-  L.map(([t, hay]) => `<li${hay ? '' : ' class="sin"'}>${t}${hay ? '' : '<span class="oculto"> agotado</span>'}</li>`).join('');
+// Precio, talles y botón: es lo que se redibuja cuando llegan los datos del momento
+const compra = (p: Prenda, elegido: string | null) => {
+  const hay = p.talles.filter(([, h]) => h);
+  const marca = hay.find(([t]) => t === elegido)?.[0] ?? (hay.length === 1 ? hay[0][0] : null);
+  return `<p class="valor"><span>${pesos(p.precio)}</span>${p.antes ? ` <s>${pesos(p.antes)}</s>` : ''}</p>
+    <p class="con"><span>${pesos(p.transf)}</span> con transferencia</p>
+    ${
+      p.talles.length
+        ? `<fieldset class="talles"><legend>Talle</legend>${p.talles
+            .map(([t, h]) => `<label><input type="radio" name="talle" value="${t}"${h ? '' : ' disabled'}${t === marca ? ' checked' : ''} /><span>${t}${h ? '' : '<i class="oculto"> agotado</i>'}</span></label>`)
+            .join('')}</fieldset>`
+        : ''
+    }
+    <p class="falta" role="alert"></p>
+    <button type="button" class="comprar"${p.stock ? '' : ' disabled'}>${p.stock ? 'Agregar al carrito' : 'Agotada'}</button>`;
+};
+const elegido = () => dlg.querySelector<HTMLInputElement>('.talles :checked')?.value ?? null;
 
 export function abrirFicha(p: Prenda) {
   actual = p.id;
@@ -17,10 +33,8 @@ export function abrirFicha(p: Prenda) {
       .join('')}</div>
     <div class="datos">
       <h2 id="ficha-nombre">${p.nombre}</h2>
-      <p class="valor"><span data-precio>${pesos(p.precio)}</span>${p.antes ? ` <s>${pesos(p.antes)}</s>` : ''}</p>
-      <p class="con"><span data-transf>${pesos(p.transf)}</span> con transferencia</p>
-      ${p.talles.length ? `<h3>Talles</h3><ul class="talles">${talles(p.talles)}</ul>` : ''}
-      <a class="comprar" href="${enTienda(p)}">${p.stock ? 'Comprar en la tienda' : 'Agotada. Ver en la tienda'}</a>
+      <div class="compra">${compra(p, null)}</div>
+      <a class="en-tienda" href="${enTienda(p)}">Ver en la tienda</a>
       ${
         g
           ? `<table><caption>Medidas de la prenda, en centímetros</caption><thead><tr><th scope="col">Talle</th><th scope="col">Ancho</th><th scope="col">Alto</th></tr></thead><tbody>${g
@@ -32,30 +46,28 @@ export function abrirFicha(p: Prenda) {
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
   document.documentElement.classList.add('fija');
-  void alDia(p);
-}
-
-// Precio y talles del momento. Si la tienda no responde, quedan los del catálogo.
-async function alDia(p: Prenda) {
-  try {
-    const r = await fetch(`/api/producto?slug=${encodeURIComponent(p.slug)}`);
-    if (!r.ok || !r.headers.get('content-type')?.includes('json')) return;
-    const v = (await r.json()) as { precio: number; transf: number | null; stock: boolean; talles: [string, boolean][] };
-    if (actual !== p.id) return;
-    dlg.querySelector('[data-precio]')!.textContent = pesos(v.precio);
-    if (v.transf) dlg.querySelector('[data-transf]')!.textContent = pesos(v.transf);
-    const ul = dlg.querySelector('.talles');
-    if (ul) ul.innerHTML = talles(v.talles);
-    dlg.querySelector('.comprar')!.textContent = v.stock ? 'Comprar en la tienda' : 'Agotada. Ver en la tienda';
-  } catch {
-    /* sin conexión: se queda con lo publicado */
-  }
+  void alDia(p).then((cambio) => {
+    if (!cambio || actual !== p.id) return;
+    const caja = dlg.querySelector('.compra')!, foco = document.activeElement as HTMLInputElement, dentro = caja.contains(foco);
+    caja.innerHTML = compra(p, elegido());
+    if (dentro) (foco.value ? caja.querySelector<HTMLElement>(`input[value="${foco.value}"]`) : caja.querySelector<HTMLElement>('.comprar'))?.focus();
+  });
 }
 
 dlg.addEventListener('click', (e) => {
-  if (e.target === dlg || (e.target as Element).closest('.cerrar')) dlg.close();
+  const t = e.target as Element;
+  if (t === dlg || t.closest('.cerrar')) return dlg.close();
+  if (!t.closest('.comprar')) return;
+  const p = porId.get(actual)!, talle = elegido();
+  if (p.talles.length && !talle) {
+    dlg.querySelector('.falta')!.textContent = 'Elegí un talle.';
+    dlg.querySelector<HTMLElement>('.talles input:enabled')?.focus();
+    return;
+  }
+  dlg.close();
+  agregar(p, talle);
 });
+dlg.addEventListener('change', () => (dlg.querySelector('.falta')!.textContent = ''));
 dlg.addEventListener('close', () => {
   actual = '';
-  document.documentElement.classList.remove('fija');
 });
