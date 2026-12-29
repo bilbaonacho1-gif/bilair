@@ -36,7 +36,8 @@ def clase(im):
 def una(p):
     s=p['slug'].lower(); d=OUT+s; os.makedirs(d,exist_ok=True); m=[];f=[]
     for k in p['own']:
-        im=Image.open(f"{S}simg/{p['slug']}__{k}.webp").convert('RGB'); c=clase(im)
+        fijo=f"{R}arte/buzos/{p['slug']}.webp" # con la estampa debajo de la capucha (capucha.py)
+        im=Image.open(fijo if k==0 and os.path.exists(fijo) else f"{S}simg/{p['slug']}__{k}.webp").convert('RGB'); c=clase(im)
         if c=='guia': continue
         if c=='mockup' and len(m)<2:
             a=np.asarray(im); ys,xs=np.where(a.min(-1)<238); im=im.crop((max(0,xs.min()-4),max(0,ys.min()-4),xs.max()+5,ys.max()+5))
