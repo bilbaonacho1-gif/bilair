@@ -3,6 +3,8 @@
 Web de Bilair: https://bilair.vercel.app. La compra se hace en la tienda (www.bilair.com.ar); esta página solo la enlaza y la lee.
 
 - `src/hero.ts`: el atardecer, la caída del logo y el carrusel curvo.
+- `src/avion.ts`: el avión que sale del sol antes de que caiga el logo (three.js, se carga aparte y se libera al terminar). Se ve una vez por visita.
+- `src/gente.ts`: «Así se lleva», fotos con las prendas etiquetadas. Para mostrar el Instagram de alguien, agregarle `ig: 'usuario'`.
 - `src/drops.ts`: los drops, del más nuevo al más viejo. Acá se elige la foto de campaña de cada uno.
 - `src/ficha.ts`: la ficha de cada prenda.
 - `api/producto.js`: función de Vercel que lee precio y talles al momento desde la ficha pública de la tienda. Si falla, la ficha muestra lo de `src/catalogo.json`.
@@ -24,6 +26,8 @@ python arte/catalogo.py trabajo    # arma src/catalogo.json y public/prendas/
 python arte/recortes.py trabajo    # prendas del carrusel (la lista está en el archivo)
 ```
 
+Las fotos de «Así se lleva» se eligen en `arte/gente.txt` y se generan con `python arte/gente.py trabajo`.
+
 Un drop nuevo se agrega en `arte/catalogo.py` (`ORDEN` y `drop()`), en `src/drops.ts` y en el menú de `index.html`.
 
 ## El atardecer
@@ -35,4 +39,15 @@ python arte/atardecer.py cielo  trabajo/cielo.png  1600 900  52 6 200  0    6000
 python arte/atardecer.py nubes  trabajo/nubes.png  2400 1350 52 6 200  0    60000 .5 .55
 python arte/atardecer.py frente trabajo/frente.png 2400 1350 52 6 -100 3000 4000  .5 .62
 python arte/capas.py trabajo
+```
+
+## El avión
+
+`arte/avion/original.glb` es “Airbus A319” de [Pincel de Alas](https://sketchfab.com/3d-models/airbus-a319-pincel-de-alas-1a63d67a03be499393f2171f646ccecf), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), sin tren de aterrizaje y repintado. El crédito al pie de la página es obligatorio mientras se use. Para regenerar `public/avion/avion.glb`:
+
+```
+npm i --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 @gltf-transform/cli@4 meshoptimizer
+node arte/avion/a-plano.mjs arte/avion/original.glb plano.glb
+python arte/avion/modelo.py plano.glb limpio.glb   # necesita trimesh y networkx
+npx gltf-transform optimize limpio.glb public/avion/avion.glb --compress meshopt --texture-compress false --simplify false --palette false
 ```

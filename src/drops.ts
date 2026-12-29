@@ -1,3 +1,4 @@
+import { gente } from './gente';
 import { PRENDAS, foto, pesos, porId, type Prenda } from './datos';
 
 // Del más nuevo al más viejo. Las fotos son de la campaña de cada drop.
@@ -40,6 +41,7 @@ export function montarDrops(cont: HTMLElement, abrir: (p: Prenda) => void) {
       <ul class="riel">${campania(d.fotos[0])}${items.join('')}</ul>
     </section>`;
   }).join('');
+  cont.querySelector('#argentina')!.insertAdjacentHTML('afterend', gente());
 
   cont.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');

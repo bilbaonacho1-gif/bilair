@@ -170,14 +170,44 @@ export function montarHero(hero: HTMLElement, abrir: (p: Prenda) => void) {
     requestAnimationFrame(f);
   };
 
+  // El avión se ve una vez por visita; si recargás la página, de nuevo
+  const conAvion = () => {
+    try {
+      const [n] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+      const visto = sessionStorage.getItem('vuelo') && n?.type !== 'reload';
+      sessionStorage.setItem('vuelo', '1');
+      return !visto;
+    } catch {
+      return true;
+    }
+  };
+
   void (async () => {
-    const imgs = [...hero.querySelectorAll<HTMLImageElement>('.cielo,.nubes,.frente'), ...items.slice(0, 6).map((x) => x.firstElementChild as HTMLImageElement)];
-    await Promise.race([Promise.allSettled(imgs.map((i) => i.decode())), espera(3000)]);
-    if (quieto.matches || scrollY > innerHeight * 0.5) {
+    const lejos = () => scrollY > innerHeight * 0.5;
+    if (quieto.matches || lejos()) {
       entrada = 0;
       hero.dataset.estado = 'quieto';
       return;
     }
+    const imgs = [...hero.querySelectorAll<HTMLImageElement>('.cielo,.nubes,.frente'), ...items.slice(0, 6).map((x) => x.firstElementChild as HTMLImageElement)];
+    const listas = Promise.race([Promise.allSettled(imgs.map((i) => i.decode())), espera(3000)]);
+    let tarde = false;
+    const vuelo = conAvion()
+      ? await Promise.race([
+          import('./avion').then((m) => m.prepararVuelo($('.cabina'))).then((v) => (tarde ? (v.cerrar(), null) : v)).catch(() => null),
+          espera(6000).then(() => ((tarde = true), null)),
+        ])
+      : null;
+    await listas;
+    if (vuelo && !lejos()) {
+      hero.dataset.estado = 'volando';
+      // tocar, bajar o apretar una tecla saltea el vuelo
+      const saltar = () => vuelo.cerrar();
+      const corte = new AbortController();
+      for (const e of ['pointerdown', 'wheel', 'keydown', 'touchmove']) addEventListener(e, saltar, { passive: true, signal: corte.signal });
+      await vuelo.volar();
+      corte.abort();
+    } else vuelo?.cerrar();
     hero.dataset.estado = 'cayendo';
     caer();
     await espera(1150);
