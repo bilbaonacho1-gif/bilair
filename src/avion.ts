@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, CanvasTexture, Color, DirectionalLight, DoubleSide, EquirectangularReflectionMapping, Group,
+  ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, CanvasTexture, DirectionalLight, DoubleSide, EquirectangularReflectionMapping, Group,
   HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PMREMGenerator, Scene, ShapeGeometry, Sprite, SpriteMaterial,
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
@@ -47,9 +47,10 @@ const FRENO = 0.3;
 const CAIDA = 1.0;
 const TURNO = [2, 0, 4, 1, 5, 3].map((o) => SUELTA + 0.24 + o * 0.095);
 const FIN = Math.max(...TURNO) + CAIDA;
-const BASE = 6; // inclinación de la cámara con la que está hecho el cielo
+// Cuánto baja el paisaje (en altos de pantalla) mientras se mira al avión: un solo ida y vuelta, suave en las dos puntas
+const paisaje = (t: number) => 1.05 * suave(0.85, 3.05, t) * (1 - suave(3.4, 5.25, t));
 const distancia = curva([[0, 1000], [1.35, 290], [2.45, 92], [2.95, 60], [3.85, 31], [4.3, -14], [4.85, -300], [6.5, -3000]].map(([a, b]) => [a, Math.asinh(b / 40)]));
-const vista = curva([[0, 4], [0.8, 5.2], [1.7, 12.5], [2.5, 33], [3, 45.5], [3.75, 56.5], [4.05, 52], [4.7, 17], [5.1, BASE], [6.5, BASE]]);
+const vista = curva([[0, 4], [0.8, 5.2], [1.7, 12.5], [2.5, 33], [3, 45.5], [3.75, 56.5], [4.05, 52], [4.7, 17], [5.1, 6], [6.5, 6]]);
 const alabeo = curva([[0, -15], [1.2, -10], [2.4, -2.5], [3.1, 0.8], [3.8, 0], [4.6, 2], [6.5, 4]]);
 const lente = { ancho: curva([[0, 30], [1.3, 38], [2.6, 64], [4.2, 66], [5.6, 62]]), alto: curva([[0, 17], [1.3, 22], [2.6, 37.5], [4.2, 38], [5.6, 37]]) };
 
@@ -72,7 +73,7 @@ function letra(d: string, i: number) {
     ala.set([der ? x : -x, panza(x, z) - 0.42, z], k * 3);
   }
   g.setAttribute('position', new BufferAttribute(new Float32Array(ala), 3));
-  const m = new Mesh(g, new MeshBasicMaterial({ color: '#fff3e8', side: DoubleSide, toneMapped: false }));
+  const m = new Mesh(g, new MeshBasicMaterial({ color: '#ffffff', side: DoubleSide, toneMapped: false }));
   m.frustumCulled = false;
   return { m, plana, ala };
 }
@@ -160,7 +161,6 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
 
   const letras = PALABRA.map(letra);
   letras.forEach(({ m }) => esc.add(m));
-  const crema = new Color('#fff3e8'), negro = new Color('#0b0605');
 
   let k = 1, H = 52, vertical = false, prop = 1;
   let W = 1, Hp = 1, logo = { x: 0, y: 0, w: 1 };
@@ -204,6 +204,8 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
     ponerCamara(t);
     const th = Math.tan((cam.fov * rad) / 2), D = 30, px = (2 * D * th) / Hp;
 
+    // el lugar del logo se mueve con el paisaje, así las letras caen sobre las nubes y no sobre la pantalla
+    const n = paisaje(t), ly = logo.y + n * Hp;
     letras.forEach(({ m, plana, ala }, i) => {
       const u = Math.min(1, Math.max(0, (t - TURNO[i]) / CAIDA));
       const p = m.geometry.getAttribute('position') as BufferAttribute;
@@ -212,7 +214,7 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
         v.fromArray(ala, q * 3).applyMatrix4(M);
         if (t > SUELTA) {
           const z0 = Math.max(1, -v.z), z = Math.exp(mezcla(Math.log(z0), Math.log(D), forma));
-          const x1 = (logo.x + (plana[q * 3] / 1000) * logo.w - W / 2) * px, y1 = (Hp / 2 - logo.y - (plana[q * 3 + 1] / 1000) * logo.w) * px;
+          const x1 = (logo.x + (plana[q * 3] / 1000) * logo.w - W / 2) * px, y1 = (Hp / 2 - ly - (plana[q * 3 + 1] / 1000) * logo.w) * px;
           const sx = mezcla((v.x / z0) * (th / tg), x1 / D, forma), sy = mezcla((v.y / z0) * (th / tg), y1 / D, baja);
           v.set(sx * z, sy * z, -z);
         }
@@ -220,7 +222,6 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
         p.setXYZ(q, v.x, v.y, v.z);
       }
       p.needsUpdate = true;
-      (m.material as MeshBasicMaterial).color.lerpColors(crema, negro, suave(0.02, 0.5, u));
       if (u === 1 && alPosar && !posadas.has(i)) {
         posadas.add(i);
         m.visible = false;
@@ -228,7 +229,7 @@ export async function prepararVuelo(donde: HTMLElement, destino: Element, mirar:
       }
     });
 
-    mirar(Math.max(0, ((Math.tan(vista(t) * rad) - Math.tan(BASE * rad)) * 0.5) / 0.274));
+    mirar(n);
     const d = Math.max(1, avion.position.length()), f = 1 - suave(2.0, 3.1, t);
     faros.forEach((s, i) => {
       s.scale.setScalar((5 + d * (i === 2 ? 0.014 : 0.022)) * f + 0.001);
